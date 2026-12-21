@@ -1,0 +1,63 @@
+# KEC CRM — Render Blueprint
+# Deploy: Render dashboard → New → Blueprint → select this repo and branch main.
+#
+# After Render provisions everything, open the backend service → Settings →
+# Environment and paste:
+#   MONGO_URI  ← connection string from the MongoDB service's Overview tab
+#                 (append ?replicaSet=rs0 if it is missing — the backend uses
+#                 transactions, which need a replica set)
+#   REDIS_URL  ← connection string from the Redis service's Overview tab
+#
+# The frontend is deployed on Vercel instead (vercel.json at the repo root).
+# After that deploy, set CORS_ORIGIN on the backend to the Vercel URL and
+# redeploy the backend so refresh-cookie responses reach the browser.
+
+services:
+  # ---------- Backend API ----------
+  - type: web
+    name: kec-crm-backend
+    runtime: node
+    plan: starter
+    autoDeploy: true
+    # Build in the backend/ subdirectory: install, then compile TypeScript to dist/.
+    buildCommand: cd backend && npm ci && npm run build
+    # PORT is injected by Render — do not set it here.
+    startCommand: cd backend && node dist/server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Filled in the dashboard after the database and cache below exist.
+      - key: MONGO_URI
+      - key: REDIS_URL
+      # Render generates random secrets for the two JWT keys.
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      # Set to the Vercel frontend URL after the frontend is deployed.
+      - key: CORS_ORIGIN
+        value: https://your-app.vercel.app
+      - key: BCRYPT_ROUNDS
+        value: "12"
+      # Demo accounts are dev-only — keep off in production.
+      - key: SEED_DEMO_USERS
+        value: "0"
+
+  # ---------- MongoDB ----------
+  - type: mongodb
+    name: kec-crm-db
+    databaseName: kec_erp
+    username: kec_crm
+    # Render accepts the password as-is; change it in the dashboard right
+    # after import (MongoDB service → Change Password), then update the
+    # MONGO_URI you paste into the backend.
+    password: "change-me-in-the-dashboard"
+
+  # ---------- Redis ----------
+  - type: redis
+    name: kec-crm-redis
+
+# Note: Render's web-service filesystem is ephemeral — uploaded files
+# (backend/uploads/) are wiped on every deploy. For permanent document
+# storage, swap the uploads module to an object store (S3, etc.) later.
