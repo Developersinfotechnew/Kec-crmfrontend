@@ -91,7 +91,7 @@ export default function DashboardLayout({
         <nav className="flex-1 px-2.5 pt-3 pb-6" aria-label="Modules">
           {active?.groups.map((group) => (
             <div key={group.group}>
-              <div className="px-2.5 pt-3.5 pb-1.5 text-[10px] font-semibold uppercase tracking-wider" style={{ color: 'var(--rail-faint)' }}>
+              <div className="px-2.5 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider" style={{ color: 'var(--rail-faint)' }}>
                 {group.group.toUpperCase()}
               </div>
               {group.items.map((item) => {
@@ -100,7 +100,7 @@ export default function DashboardLayout({
                   <Link
                     key={item.path}
                     href={item.path}
-                    className="mb-px flex items-center justify-between gap-2 rounded-md px-[9px] py-[8px] text-[15px] font-semibold no-underline"
+                    className="mb-px flex items-center justify-between gap-2 rounded-md px-[9px] py-[5px] text-[14px] font-semibold no-underline"
                     style={
                       isActive
                         ? { background: 'var(--accent)', color: '#fff', fontWeight: 700 }
@@ -117,13 +117,13 @@ export default function DashboardLayout({
 
         {/* quick shortcuts — access admin, gated on admin:approve */}
         {user?.permissions.includes('admin:approve') ? (
-          <div className="mt-2 border-t px-2.5 pt-2 pb-4" style={{ borderColor: 'var(--rail-line)' }}>
+          <div className="mt-2 border-t px-2.5 pt-1.5 pb-4" style={{ borderColor: 'var(--rail-line)' }}>
             <div className="mb-1 px-2.5 text-[10px] font-semibold uppercase tracking-wider" style={{ color: 'var(--rail-faint)' }}>
               Admin
             </div>
             <Link
               href="/admin/access"
-              className="flex items-center gap-2 rounded-md px-[9px] py-[8px] text-[15px] font-semibold no-underline"
+              className="flex items-center gap-2 rounded-md px-[9px] py-[5px] text-[14px] font-semibold no-underline"
               style={
                 pathname === '/admin/access'
                   ? { background: 'var(--accent)', color: '#fff', fontWeight: 700 }
@@ -134,7 +134,7 @@ export default function DashboardLayout({
             </Link>
             <Link
               href="/admin/registers"
-              className="flex items-center gap-2 rounded-md px-[9px] py-[7px] text-[13.2px] no-underline"
+              className="flex items-center gap-2 rounded-md px-[9px] py-[5px] text-[12.2px] no-underline"
               style={
                 pathname === '/admin/registers'
                   ? { background: 'var(--accent)', color: '#fff', fontWeight: 700 }
