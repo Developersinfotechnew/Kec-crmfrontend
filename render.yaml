@@ -20,7 +20,11 @@ services:
     plan: starter
     autoDeploy: true
     # Build in the backend/ subdirectory: install, then compile TypeScript to dist/.
-    buildCommand: cd backend && npm ci && npm run build
+    # --include=dev is REQUIRED: Render injects this service's NODE_ENV=production into the
+    # build step too, and plain `npm ci` would then skip devDependencies (all the @types/*)
+    # so `tsc` fails with TS7016/TS2591. Forcing dev keeps types installed at build time;
+    # runtime still runs with NODE_ENV=production.
+    buildCommand: cd backend && npm ci --include=dev && npm run build
     # PORT is injected by Render — do not set it here.
     startCommand: cd backend && node dist/server.js
     healthCheckPath: /api/health
