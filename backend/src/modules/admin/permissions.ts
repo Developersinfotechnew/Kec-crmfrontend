@@ -111,6 +111,7 @@ export const MODULE_SUITE: Record<Module, 'shared'> = {
   email_log: 'shared',
   target: 'shared',
   kec_division: 'shared',
+  ho_task: 'shared',
 };
 
 export const PERMISSIONS: string[] = MODULES.flatMap((module) =>
