@@ -59,6 +59,10 @@ export const env = {
   port: integer('PORT', 4000),
 
   mongoUri: required('MONGO_URI'),
+  sharedMongoUri: optional(
+    'SHARED_MONGO_URI',
+    'mongodb://localhost:27017/kec_ho_tasks',
+  ),
   redisUrl: optional('REDIS_URL', 'redis://localhost:6379'),
 
   jwt: {

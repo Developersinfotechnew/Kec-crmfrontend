@@ -344,4 +344,17 @@ export const NAV_SEED: NavSeed[] = [
     modules: ['calendar'],
     sortOrder: 140,
   },
+  {
+    suite: 'shared',
+    group: 'Governance',
+    path: '/head-office/tasks',
+    label: 'Task Assign',
+    icon: 'clipboard',
+    description:
+      'Head-office task register, shared live with the KEC ERP: assign work, ' +
+      'track status, completion by department and employee.',
+    requiredPermission: 'ho_task:view',
+    modules: ['ho_task'],
+    sortOrder: 150,
+  },
 ];

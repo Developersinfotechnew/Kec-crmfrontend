@@ -504,3 +504,153 @@ export interface DealPipeline {
   lostValue: number;
   stages: Array<{ stage: string; count: number; value: number; weighted: number }>;
 }
+
+// ---------------------------------------------------------------------------
+// Head-office task register — shared live with the KEC ERP.
+//
+// The rows live in a shared database both apps point at
+// (SHARED_MONGO_URI); the API calls below hit this app's own
+// /api/admin/ho-tasks, which reads and writes that shared collection.
+// Ownership is keyed by email: a task assigned in the ERP shows up here,
+// and an update made here is picked up in the ERP.
+// ---------------------------------------------------------------------------
+
+export type HoTaskStatus = 'open' | 'in_progress' | 'blocked' | 'completed';
+export type HoTaskCategory =
+  | 'operations'
+  | 'documentation'
+  | 'reporting'
+  | 'procurement'
+  | 'site-work'
+  | 'other';
+
+export interface HoTaskUserOption {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+}
+
+export interface HoTaskAssigneeSummary {
+  /** The assignee's email — the cross-app join key. */
+  email: string;
+  name: string;
+  total: number;
+  completed: number;
+  pending: number;
+  completionPct: number;
+  avgProgress: number;
+}
+export interface HoTaskSummary {
+  rows: HoTaskAssigneeSummary[];
+  total: number;
+  completed: number;
+  pending: number;
+  overallPct: number;
+}
+/** One roll-up row of the completion tracker — by department or by employee. */
+export interface HoTaskTrackerRow {
+  department: string;
+  total: number;
+  completed: number;
+  pending: number;
+  completionPct: number;
+  avgProgress: number;
+}
+export interface HoTaskTrackerEmployee extends HoTaskTrackerRow {
+  /** The employee's email — the cross-app join key. */
+  email: string;
+  name: string;
+}
+export interface HoTaskTracker {
+  departments: HoTaskTrackerRow[];
+  employees: HoTaskTrackerEmployee[];
+  total: number;
+  completed: number;
+  pending: number;
+  overallPct: number;
+}
+export interface HoTask {
+  id: string;
+  title: string;
+  description: string;
+  assignee: HoTaskUserOption;
+  /** The assigner. `email` is the cross-app join key; `id` is the local
+   *  user id of the app that last wrote the row. */
+  assignedBy: { id: string; name: string; email: string };
+  category: HoTaskCategory;
+  department: string;
+  project: { id: string; name: string } | null;
+  linkedRef: string;
+  progress: number;
+  dueDate: string | null;
+  priority: 'low' | 'medium' | 'high';
+  status: HoTaskStatus;
+  updateNote: string;
+  updatedAtBy: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export const hoTasks = {
+  async list(
+    params: {
+      status?: HoTaskStatus | '';
+      category?: HoTaskCategory | '';
+      projectId?: string;
+      assigneeId?: string;
+      search?: string;
+      mine?: boolean;
+    } = {},
+  ): Promise<HoTask[]> {
+    const qs = new URLSearchParams();
+    if (params.status) qs.set('status', params.status);
+    if (params.category) qs.set('category', params.category);
+    if (params.projectId) qs.set('projectId', params.projectId);
+    if (params.assigneeId) qs.set('assignee', params.assigneeId);
+    if (params.search) qs.set('search', params.search);
+    if (params.mine) qs.set('mine', '1');
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return api<HoTask[]>(`/admin/ho-tasks${suffix}`);
+  },
+
+  async summary(): Promise<HoTaskSummary> {
+    return api<HoTaskSummary>('/admin/ho-tasks/summary');
+  },
+
+  /** The completion tracker: roll-up by department and by employee. */
+  async tracker(): Promise<HoTaskTracker> {
+    return api<HoTaskTracker>('/admin/ho-tasks/tracker');
+  },
+
+  async users(): Promise<HoTaskUserOption[]> {
+    return api<HoTaskUserOption[]>('/admin/ho-tasks/users');
+  },
+
+  async assign(body: {
+    title: string;
+    description: string;
+    assigneeId: string;
+    projectId?: string | null;
+    linkedRef?: string;
+    category?: HoTaskCategory;
+    department?: string;
+    dueDate?: string | null;
+    priority?: 'low' | 'medium' | 'high';
+  }): Promise<HoTask> {
+    return api<HoTask>('/admin/ho-tasks', { method: 'POST', body });
+  },
+
+  async update(
+    id: string,
+    body: {
+      status?: HoTaskStatus;
+      updateNote?: string;
+      progress?: number;
+      assigneeId?: string;
+      department?: string;
+    },
+  ): Promise<HoTask> {
+    return api<HoTask>(`/admin/ho-tasks/${id}`, { method: 'PATCH', body });
+  },
+};

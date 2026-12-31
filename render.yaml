@@ -29,6 +29,10 @@ services:
         value: production
       # Filled in the dashboard after the database and cache below exist.
       - key: MONGO_URI
+      # Shared ho-task register: the head-office task board is one database
+      # written by both the ERP and this app. Set it to a Mongo both can
+      # reach — in production, the Mongo on the ERP's EC2 host.
+      - key: SHARED_MONGO_URI
       - key: REDIS_URL
       # Render generates random secrets for the two JWT keys.
       - key: JWT_ACCESS_SECRET

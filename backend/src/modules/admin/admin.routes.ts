@@ -30,6 +30,7 @@ import {
   listWebhookConfigsController,
   updateWebhookConfigController,
 } from '../webhooks/webhook-admin.controller.js';
+import { hoTaskRouter } from '../ho-task/ho-task.routes.js';
 
 export const adminRouter = Router();
 
@@ -72,6 +73,9 @@ adminRouter.get('/permissions', requirePerm('admin:view'), asyncHandler(async (_
     data: { modules: MODULES, actions: ACTIONS, permissions: PERMISSIONS, moduleSuite: MODULE_SUITE, moduleLabels },
   });
 }));
+
+// ---- head-office task register (shared collection with the KEC ERP) ----
+adminRouter.use('/ho-tasks', hoTaskRouter);
 
 // ---- webhook configs (social media lead integrations) ----
 adminRouter.get('/webhooks', requirePerm('admin:view'), asyncHandler(listWebhookConfigsController));

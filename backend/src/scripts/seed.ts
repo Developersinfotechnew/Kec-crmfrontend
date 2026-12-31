@@ -105,69 +105,100 @@ async function seedClient(): Promise<void> {
   logger.info({ code: 'KEC' }, 'client seeded');
 }
 
+/**
+ * Identity parity with KEC-ERP. The same users, roles and demo credentials live
+ * in both apps so an operator can use one brain for both.
+ *
+ * - `role` is a key into role.seed.ts; the role now includes the ERP-parity set.
+ * - Each user is seeded under BOTH `@kec.local` (the CRM convention, kept) and
+ *   `@kec.in` (the ERP convention) so either login works. All share DEMO_PASSWORD.
+ * - `phone` mirrors the ERP dual-channel reset number for the same person.
+ * - `sales` is CRM-only (the sales pipeline head); it is not in the ERP set but
+ *   is kept because it is a documented CRM login.
+ *
+ * Idempotent: existing emails are skipped so a re-run never resets a password
+ * the operator has since changed.
+ */
+interface UserSeed {
+  slug: string;
+  name: string;
+  role: string;
+  /** Phone the OTP is also delivered to (dual-channel reset). */
+  phone: string;
+}
+
+const USERS: UserSeed[] = [
+  { slug: 'admin', name: 'KEC Administrator', role: 'superadmin', phone: '+919876500001' },
+  { slug: 'ceo', name: 'KEC Chief Executive', role: 'ceo', phone: '+919876500002' },
+  { slug: 'director', name: 'PMC Project Director', role: 'pmcdirector', phone: '+919876500003' },
+  { slug: 'pm', name: 'Rakesh Verma', role: 'projectmanager', phone: '+919876500004' },
+  { slug: 'site', name: 'Imran Qureshi', role: 'siteengineer', phone: '+919876500005' },
+  { slug: 'procurement', name: 'Neha Sharma', role: 'procurement', phone: '+919876500006' },
+  { slug: 'stores', name: 'Devendra Yadav', role: 'storekeeper', phone: '+919876500007' },
+  { slug: 'finance', name: 'Priya Menon', role: 'commercialfinance', phone: '+919876500008' },
+  { slug: 'compliance', name: 'Anand Pillai', role: 'compliance', phone: '+919876500009' },
+  { slug: 'hr', name: 'Kavita Deshmukh', role: 'hr', phone: '+919876500010' },
+  { slug: 'backoffice', name: 'Sunita Rao', role: 'backoffice', phone: '+919876500011' },
+  { slug: 'developer', name: 'Developers Infotech', role: 'developer', phone: '+919876500012' },
+  { slug: 'sales', name: 'Sales Head', role: 'saleshead', phone: '+919876500013' },
+];
+
+const USER_DOMAINS = ['kec.local', 'kec.in'] as const;
+
 async function seedUsers(): Promise<void> {
   if (!env.seedDemoUsers) {
     logger.info('demo users skipped (SEED_DEMO_USERS not set)');
     return;
   }
 
-  const superadmin = rolesByName.get('superadmin');
-  const saleshead = rolesByName.get('saleshead');
-  if (!superadmin || !saleshead) return;
-
   const passwordHash = await bcrypt.hash(DEMO_PASSWORD, env.bcryptRounds);
+  let seeded = 0;
 
-  const demo = [
-    {
-      email: 'admin@kec.local',
-      name: 'KEC Admin',
-      roleId: superadmin,
-      roleName: 'superadmin',
-      projectScopeAll: true,
-      projectIds: [] as Types.ObjectId[],
-      clientIds: [] as Types.ObjectId[],
-      phone: '',
-      isActive: true,
-      approvalStatus: 'approved' as const,
-      approvalBy: null,
-      approvalAt: new Date(),
-      rejectionReason: '',
-      moduleAccess: {},
-      services: [],
-      failedLoginCount: 0,
-      lockedUntil: null,
-      lastLoginAt: null,
-      deletedAt: null,
-    },
-    {
-      email: 'sales@kec.local',
-      name: 'Sales Head',
-      roleId: saleshead,
-      roleName: 'saleshead',
-      projectScopeAll: true,
-      projectIds: [] as Types.ObjectId[],
-      clientIds: [] as Types.ObjectId[],
-      phone: '',
-      isActive: true,
-      approvalStatus: 'approved' as const,
-      approvalBy: null,
-      approvalAt: new Date(),
-      rejectionReason: '',
-      moduleAccess: {},
-      services: [],
-      failedLoginCount: 0,
-      lockedUntil: null,
-      lastLoginAt: null,
-      deletedAt: null,
-    },
-  ];
+  for (const seed of USERS) {
+    const roleId = rolesByName.get(seed.role);
+    if (!roleId) {
+      throw new Error(`Role not found for seed user ${seed.slug}: ${seed.role}`);
+    }
+    const role = await Role.findById(roleId).exec();
+    if (!role) {
+      throw new Error(`Role document missing: ${seed.role}`);
+    }
 
-  for (const d of demo) {
-    const exists = await User.findOne({ email: d.email }).exec();
-    if (exists) continue;
-    await User.create({ ...d, passwordHash });
+    for (const domain of USER_DOMAINS) {
+      const email = `${seed.slug}@${domain}`;
+      const exists = await User.findOne({ email }).exec();
+      if (exists) continue;
+
+      await User.create({
+        email,
+        name: seed.name,
+        roleId,
+        roleName: seed.role,
+        // Denormalised at seed; login and the boot resync keep them current.
+        permissions: role.permissions,
+        projectScopeAll: role.projectScopeAll,
+        projectIds: [] as Types.ObjectId[],
+        clientIds: [] as Types.ObjectId[],
+        phone: seed.phone,
+        isActive: true,
+        // Seeded users are pre-approved. The approval gate protects users
+        // created through the admin UI, not the bootstrap seed itself.
+        approvalStatus: 'approved' as const,
+        approvalBy: null,
+        approvalAt: new Date(),
+        rejectionReason: '',
+        moduleAccess: {},
+        services: [],
+        failedLoginCount: 0,
+        lockedUntil: null,
+        lastLoginAt: null,
+        deletedAt: null,
+        passwordHash,
+      });
+      seeded += 1;
+    }
   }
-  logger.info({ seeded: demo.length }, 'demo users seeded');
+  logger.info({ seeded }, 'demo users seeded');
 }
 
 export async function runSeed(): Promise<void> {

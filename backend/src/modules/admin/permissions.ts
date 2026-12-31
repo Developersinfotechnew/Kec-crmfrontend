@@ -70,6 +70,7 @@ export const MODULES = [
   'email_log',
   'target',
   'kec_division',
+  'ho_task',
 ] as const;
 export type Module = (typeof MODULES)[number];
 
